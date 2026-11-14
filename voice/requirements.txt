@@ -1,0 +1,6 @@
+faster-whisper
+piper-tts
+fastapi
+uvicorn
+python-multipart
+av<19

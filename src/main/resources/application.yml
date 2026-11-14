@@ -1,0 +1,7 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+ollama:
+  base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  model: ${OLLAMA_MODEL:qwen2.5:14b}
+  timeout-seconds: ${OLLAMA_TIMEOUT_SECONDS:180}

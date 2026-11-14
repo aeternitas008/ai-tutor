@@ -1,0 +1,42 @@
+# Maven
+target/
+*.jar
+*.class
+.mvn/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+
+# Local speech environment and downloaded models
+.venv-voice/
+voice/models/
+__pycache__/
+
+# Secrets and machine-specific configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+.gigaide/
+.gigacode/
+.venv/
+venv/
