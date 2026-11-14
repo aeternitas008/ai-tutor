@@ -35,6 +35,10 @@ public class OllamaService {
     private final String ollamaBaseUrl;
     private final String modelName;
     private final int timeoutSeconds;
+    @Value("${ollama.context-size:16384}")
+    private int contextSize = 16384;
+    @Value("${ollama.keep-alive:2m}")
+    private String keepAlive = "2m";
 
     public OllamaService(
             @Value("${ollama.base-url}") String ollamaBaseUrl,
@@ -63,14 +67,22 @@ public class OllamaService {
         String level = request.getLevel();
         context.append(List.of("A1", "A2", "B1", "B2", "C1", "C2").contains(level == null ? "" : level) ? level : "B1");
         context.append("\nPractice topic: ").append(request.getTopic() == null ? "Everyday life" : request.getTopic().substring(0, Math.min(120, request.getTopic().length())));
+        context.append("\nLearner goal (data): ").append(request.getLearningGoal());
+        context.append("\nLearning focus (data): ").append(request.getLearningFocus());
+        context.append("\nUse these to personalize examples and follow-up questions when relevant. Do not invent personal details.");
         context.append("\nConversation history (practice data):\n");
         if (request.getHistory() != null) {
-            for (Map<String, String> turn : request.getHistory()) {
+            int budget = 24000;
+            List<Map<String, String>> history = request.getHistory();
+            for (Map<String, String> turn : history.subList(Math.max(0, history.size()-20), history.size())) {
                 if (turn == null) continue;
                 String role = turn.get("role");
                 String content = turn.get("content");
                 if (("user".equals(role) || "assistant".equals(role)) && content != null) {
-                    context.append(role).append(": ").append(content.substring(0, Math.min(4000, content.length()))).append("\n");
+                    int length = Math.min(Math.min(2000, content.length()), budget);
+                    if (length <= 0) break;
+                    context.append(role).append(": ").append(content.substring(0, length)).append("\n");
+                    budget -= length;
                 }
             }
         }
@@ -79,15 +91,21 @@ public class OllamaService {
     }
 
     public ChatMessageResponse sendMessage(String userMessage) {
+        return parseModelResponse(generateJson(SYSTEM_PROMPT, userMessage));
+    }
+
+    public String generateJson(String systemPrompt, String userMessage) {
         log.info("Sending message to Ollama model '{}': {}", modelName, userMessage);
 
         String url = ollamaBaseUrl + "/api/generate";
 
         Map<String, Object> requestBody = Map.of(
                 "model", modelName,
-                "system", SYSTEM_PROMPT,
+                "system", systemPrompt,
                 "prompt", userMessage,
                 "format", "json",
+                "keep_alive", keepAlive,
+                "options", Map.of("num_ctx", contextSize, "num_predict", 1024),
                 "stream", false
         );
 
@@ -117,7 +135,7 @@ public class OllamaService {
             }
 
             log.info("Ollama generated response: {}", generatedText);
-            return parseModelResponse(generatedText);
+            return generatedText;
 
         } catch (ResourceAccessException e) {
             log.error("Ollama request timed out or connection failed: {}", e.getMessage());

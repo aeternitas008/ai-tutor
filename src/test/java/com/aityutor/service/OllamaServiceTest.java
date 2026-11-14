@@ -51,6 +51,13 @@ class OllamaServiceTest {
 
         ChatMessageResponse response = ollamaService.sendMessage("I goed to the store");
 
+        org.mockito.Mockito.verify(restTemplate).exchange(
+                eq("http://localhost:11434/api/generate"), eq(HttpMethod.POST),
+                org.mockito.ArgumentMatchers.argThat((HttpEntity<?> entity) -> {
+                    var body = (java.util.Map<?, ?>) entity.getBody();
+                    return "2m".equals(body.get("keep_alive"))
+                            && Integer.valueOf(16384).equals(((java.util.Map<?, ?>) body.get("options")).get("num_ctx"));
+                }), eq(String.class));
         assertNotNull(response);
         assertEquals("I went to the store", response.getCorrection());
         assertEquals("Good job!", response.getFeedback());

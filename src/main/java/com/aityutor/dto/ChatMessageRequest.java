@@ -22,6 +22,12 @@ public class ChatMessageRequest {
     public String getTopic() { return topic; }
     public void setTopic(String topic) { this.topic = topic; }
 
+    @Size(max=200) private String learningGoal;
+    @Size(max=1500) private String learningFocus;
+    public String getLearningGoal(){return learningGoal;}
+    public void setLearningGoal(String value){learningGoal=value;}
+    public String getLearningFocus(){return learningFocus;}
+    public void setLearningFocus(String value){learningFocus=value;}
     private String conversationId;
 
     public ChatMessageRequest() {
