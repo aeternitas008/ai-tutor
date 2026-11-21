@@ -1,8 +1,9 @@
 const $=id=>document.getElementById(id);let chats=[],active,busy=false;
 try{chats=JSON.parse(localStorage.getItem('mira.chats')||'[]');if(!Array.isArray(chats))chats=[]}catch{}
 const save=()=>{try{localStorage.setItem('mira.chats',JSON.stringify(chats))}catch{$('notice').textContent='Storage is full or unavailable. Export this conversation to keep it.'}};
+$('input').addEventListener('input',()=>{if(current()){current().draft=$('input').value;save()}});
 function current(){return chats.find(c=>c.id===active)}
-function create(){if(busy)return;const c={id:crypto.randomUUID(),title:'New conversation',level:$('level').value,topic:'Everyday life',messages:[]};chats.unshift(c);active=c.id;save();render();$('input').focus()}
+function create(){if(busy)return;const c={id:crypto.randomUUID(),title:'New conversation',level:window.miraLearning?.().assessment?.level||$('level').value,topic:'Everyday life',messages:[]};chats.unshift(c);active=c.id;save();render();$('input').focus()}
 function node(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 function syncControls(){
  const dialogue=Boolean(window.voiceDialogueActive?.());
@@ -12,10 +13,10 @@ function syncControls(){
  for(const id of ['new','delete','level'])$(id).disabled=busy||recording||dialogue;
  $('mic').disabled=dialogue||busy||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder;
 }
-function render(){const c=current();$('sessions').replaceChildren();chats.forEach(chat=>{const row=node('div','','session-row');const b=node('button',chat.title,chat.id===active?'active':'');b.onclick=()=>{if(busy||window.voiceDialogueActive?.()||recorder?.state==='recording')return;active=chat.id;render()};const remove=node('button','×','session-delete');remove.title='Delete conversation';remove.setAttribute('aria-label','Delete conversation: '+chat.title);remove.disabled=busy||Boolean(window.voiceDialogueActive?.())||recorder?.state==='recording';remove.onclick=()=>deleteConversation(chat.id);row.append(b,remove);$('sessions').append(row)});$('level').value=c.level;$('welcome').hidden=c.messages.length>0;$('messages').replaceChildren();c.messages.forEach(m=>{const card=node('div','',`message ${m.role}`);card.append(node('div',m.role==='user'?'YOU':'✳ MIRA','who'));if(m.role==='user')card.append(node('div',m.content));else{if(m.correction)card.append(node('div','Try: '+m.correction,'correction'));card.append(node('div',m.feedback));card.append(node('div',m.followUpQuestion,'question'))}$('messages').append(card)});syncControls()}
+function render(){const c=current();window.dispatchEvent(new Event('mira-chat-render'));$('sessions').replaceChildren();chats.forEach(chat=>{const row=node('div','','session-row');const b=node('button',chat.title,chat.id===active?'active':'');b.onclick=()=>{if(busy||window.voiceDialogueActive?.()||recorder?.state==='recording')return;active=chat.id;$('input').value=chat.draft||'';render()};const remove=node('button','×','session-delete');remove.title='Delete conversation';remove.setAttribute('aria-label','Delete conversation: '+chat.title);remove.disabled=busy||Boolean(window.voiceDialogueActive?.())||recorder?.state==='recording';remove.onclick=()=>deleteConversation(chat.id);row.append(b,remove);$('sessions').append(row)});$('level').value=c.level;$('welcome').hidden=c.messages.length>0;$('messages').replaceChildren();c.messages.forEach((m,index)=>{const card=node('div','',`message ${m.role}`);card.append(node('div',m.role==='user'?'YOU':'✳ MIRA','who'));if(m.role==='user')card.append(node('div',m.content));else{card.append(node('div',m.feedback));card.append(node('div',m.followUpQuestion,'question'));if(m.correction){const original=c.messages[index-1]?.content||'';const tip=document.createElement('details');tip.className='language-tip';tip.append(node('summary','A little English tip'));const box=node('div','','correction');box.append(node('div','Your sentence: '+original));const corrected=node('div','Suggested: ');let start=0,end=0;while(start<original.length&&start<m.correction.length&&original[start]===m.correction[start])start++;while(end<original.length-start&&end<m.correction.length-start&&original[original.length-1-end]===m.correction[m.correction.length-1-end])end++;corrected.append(document.createTextNode(m.correction.slice(0,start)),node('mark',m.correction.slice(start,m.correction.length-end)),document.createTextNode(end?m.correction.slice(-end):''));box.append(corrected);if(m.coaching)box.append(node('p',m.coaching));tip.append(box);card.append(tip)}}$('messages').append(card)});syncControls()}
 $('new').onclick=create;$('level').onchange=()=>{current().level=$('level').value;save()};
 document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{if(busy)return;current().topic=b.dataset.topic;$('input').value=b.dataset.prompt;$('input').focus()});
-$('composer').onsubmit=async e=>{e.preventDefault();if(busy)return;const text=$('input').value.trim();if(!text)return;const c=current();const history=c.messages.slice(-20).map(m=>({role:m.role,content:m.content||`${m.feedback}\n${m.followUpQuestion}`}));c.messages.push({role:'user',content:text});if(c.messages.length===1)c.title=text.slice(0,42);$('input').value='';busy=true;document.body.classList.add('busy');$('notice').textContent='Mira is thinking… The first reply may take a little longer.';save();render();window.scrollTo(0,document.body.scrollHeight);try{const res=await fetch('/api/chat/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userMessage:text,conversationId:c.id,history,...(window.miraLearnerContext?.()||{}),level:c.level,topic:c.topic}),signal:AbortSignal.timeout(190000)});const data=await res.json();if(!res.ok)throw Error(data.feedback||data.error||'Unable to get a reply.');c.messages.push({role:'assistant',...data});$('notice').textContent='';save();window.dispatchEvent(new CustomEvent('mira-practice',{detail:{chatId:c.id}}));if($('read').checked||window.voiceDialogueActive?.()){const played=await speak(data.feedback+' '+data.followUpQuestion);if(!played)window.dispatchEvent(new Event('mira-audio-error'))}}catch(err){window.dispatchEvent(new Event('mira-chat-error'));c.messages.pop();$('input').value=text;save();$('notice').textContent=(err.name==='TimeoutError'?'The reply took too long.':err.message)+' Your message is ready to retry.'}finally{busy=false;document.body.classList.remove('busy');render();window.scrollTo(0,document.body.scrollHeight);window.dispatchEvent(new Event('mira-turn-ended'))}};
+$('composer').onsubmit=async e=>{e.preventDefault();if(busy)return;const text=$('input').value.trim();if(!text)return;const c=current();const history=c.messages.slice(-20).map(m=>({role:m.role,content:m.content||`${m.feedback}\n${m.followUpQuestion}`}));c.messages.push({role:'user',content:text});c.draft='';if(c.messages.length===1)c.title=text.slice(0,42);$('input').value='';busy=true;document.body.classList.add('busy');$('notice').textContent='Mira is thinking… The first reply may take a little longer.';save();render();window.scrollTo(0,document.body.scrollHeight);try{const res=await fetch('/api/chat/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userMessage:text,conversationId:c.id,history,...(window.miraLearnerContext?.()||{}),level:c.level,topic:c.topic}),signal:AbortSignal.timeout(190000)});const data=await res.json();if(!res.ok)throw Error(data.feedback||data.error||'Unable to get a reply.');delete c.failedMessage;c.messages.push({role:'assistant',...data});$('notice').textContent=window.voiceDialogueActive?.()||$('read').checked?'Reply ready. Preparing voice…':'';save();render();window.scrollTo(0,document.body.scrollHeight);window.dispatchEvent(new CustomEvent('mira-practice',{detail:{chatId:c.id,original:text,correction:data.correction,feedback:data.coaching||''}}));if(window.voiceDialogueActive?.()){const played=await speak(data.feedback+' '+data.followUpQuestion);if(!played)window.dispatchEvent(new Event('mira-audio-error'))}else if($('read').checked){void speak(data.feedback+' '+data.followUpQuestion)}}catch(err){window.dispatchEvent(new Event('mira-chat-error'));c.messages.pop();if(!$('input').value.trim()){$('input').value=text;c.draft=text}c.failedMessage=text;save();$('notice').textContent=(err.name==='TimeoutError'?'The reply took too long.':err.message)+' Your draft is preserved. Use Retry last message when ready.'}finally{busy=false;document.body.classList.remove('busy');render();window.scrollTo(0,document.body.scrollHeight);window.dispatchEvent(new Event('mira-turn-ended'))}};
 $('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('composer').requestSubmit()}};
 function deleteConversation(id){
  if(busy||window.voiceDialogueActive?.()||recorder?.state==='recording')return;
@@ -34,27 +35,34 @@ function deleteConversation(id){
 $('delete').onclick=()=>deleteConversation(active);
 $('export').onclick=()=>{const c=current();const text=c.title+'\n\n'+c.messages.map(m=>m.role==='user'?'You: '+m.content:'Mira: '+(m.correction?'Correction: '+m.correction+'\n':'')+m.feedback+'\n'+m.followUpQuestion).join('\n\n');const url=URL.createObjectURL(new Blob([text],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='mira-conversation.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 let recorder, recordingStream, recordingTimer, player;
-let cancelPlayback, replyAudioUrl;
+let cancelPlayback, replyAudioUrl, audioVersion=0, audioRequest;
+function stopAudio(){audioVersion++;audioRequest?.abort();cancelPlayback?.();player?.pause();$('stop-audio').hidden=true}
+$('stop-audio').onclick=stopAudio;
+$('retry-message').onclick=()=>{const c=current();if(busy||!c.failedMessage)return;if($('input').value.trim()&&$('input').value!==c.failedMessage){$('notice').textContent='Save or send your current draft before retrying.';return}$('input').value=c.failedMessage;$('composer').requestSubmit()};
 async function speak(text){
+ stopAudio();$('stop-audio').hidden=false;const version=audioVersion;audioRequest=new AbortController();
+ const request=audioRequest;const timeout=setTimeout(()=>request.abort(),120000);
  const voiceGeneration=window.voicePlaybackGeneration?.();
  try{
- const r=await fetch('/api/voice/synthesize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text}),signal:AbortSignal.timeout(120000)});
- if(!r.ok)throw Error('Speech service unavailable');
+ const r=await fetch('/api/voice/synthesize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,voice:window.miraSelectedVoice?.()||'en_US-lessac-medium'}),signal:audioRequest.signal});
+ if(!r.ok){const error=await r.json().catch(()=>({}));throw Error(error.error||'Speech service unavailable')}
  if(voiceGeneration!==window.voicePlaybackGeneration?.())return false;
  const blob=await r.blob();
+ if(version!==audioVersion||voiceGeneration!==window.voicePlaybackGeneration?.())return false;
  if(!blob.type.includes('audio')||!blob.size)throw Error('Invalid audio response');
  if(player)player.pause();if(replyAudioUrl)URL.revokeObjectURL(replyAudioUrl);
- replyAudioUrl=URL.createObjectURL(blob);player=$('reply-player');player.src=replyAudioUrl;$('reply-audio').hidden=false;
+ replyAudioUrl=URL.createObjectURL(blob);player=$('reply-player');player.src=replyAudioUrl;player.playbackRate=window.miraSpeechRate?.()||1;player.onplay=()=>{$('stop-audio').hidden=false};player.onpause=()=>{$('stop-audio').hidden=true};$('notice').textContent='';$('reply-audio').hidden=false;
  await new Promise((resolve,reject)=>{cancelPlayback=()=>{player.pause();resolve()};player.onended=resolve;player.onerror=()=>reject(Error('Your browser could not decode the audio. Try another browser.'));player.play().catch(reject)});
  return true;
  }catch(error){
+ if(error.name==='AbortError')return false;
  $('notice').textContent=error.name==='NotAllowedError'
  ? 'Your browser blocked automatic playback. Press Play in the audio player below to hear Mira.'
  : error.message==='Speech service unavailable'
  ? 'Reply saved. The local speech service is unavailable. Check the voice server and try again.'
  : 'Reply saved. '+(error.message||'Audio playback failed.')+' Use the audio player below to retry if available.';
  return false;
- }finally{cancelPlayback=null}
+ }finally{clearTimeout(timeout);if(version===audioVersion){cancelPlayback=null;audioRequest=null;$('stop-audio').hidden=true}}
 }
 window.addEventListener('pagehide',()=>{if(replyAudioUrl)URL.revokeObjectURL(replyAudioUrl)});
 $('mic').onclick=async()=>{
@@ -70,4 +78,4 @@ $('mic').onclick=async()=>{
 };
 if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('mic').disabled=true;$('mic').title='Recording requires a supported browser on localhost or HTTPS'}
 async function health(){try{const r=await fetch('/api/chat/health');$('status').textContent=r.ok?'● Local model connected':'○ Model unavailable — check Ollama'}catch{$('status').textContent='○ Backend offline'}}
-if(chats.length){active=chats[0].id;render()}else create();health();setInterval(health,60000);
+if(chats.length){active=chats[0].id;$('input').value=chats[0].draft||'';render()}else create();health();setInterval(health,60000);

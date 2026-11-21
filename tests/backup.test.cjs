@@ -1,0 +1,5 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const backup=require('../src/main/resources/static/backup-core.js');
+function storage(){const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}}
+test('round trip preserves drafts and reports',()=>{const s=storage();s.setItem('mira.chats',JSON.stringify([{id:'1',title:'Travel',draft:'Unsent',messages:[]}]));s.setItem('mira.voice','en_US-joe-medium');const b=backup.capture(s);const target=storage();backup.restore(target,b);assert.deepEqual(backup.capture(target).data,b.data)});
+test('rejects unknown keys before mutation',()=>{const s=storage();s.setItem('mira.chats','[]');assert.throws(()=>backup.restore(s,{format:'mira-backup',version:1,data:{'mira.chats':[],secret:'bad'}}));assert.equal(s.getItem('mira.chats'),'[]')});
+test('rejects malformed conversations',()=>assert.throws(()=>backup.validate({format:'mira-backup',version:1,data:{'mira.chats':[{}]}})));

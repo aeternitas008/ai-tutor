@@ -1,7 +1,7 @@
 (() => {
 let profile={name:'',language:'',goal:'Everyday conversation',target:'B2',dailyGoal:5},metrics={};
 try{profile={...profile,...JSON.parse(localStorage.getItem('mira.profile')||'{}')};metrics=JSON.parse(localStorage.getItem('mira.metrics')||'{}')}catch{}
-if(window.miraLearning?.().assessment){profile.goal=window.miraLearning().reportGoal||window.miraLearning().draft.goal; }
+if(window.miraLearning?.().draft?.goal)profile.goal=window.miraLearning().draft.goal;
 const root=$('profile-room');let message='',lastActivity=Date.now(),lastTick=Date.now();
 function key(date=new Date()){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
 function persist(){try{localStorage.setItem('mira.profile',JSON.stringify(profile));localStorage.setItem('mira.metrics',JSON.stringify(metrics))}catch{message='Could not save. Browser storage may be full.'}}
@@ -23,6 +23,7 @@ function renderProfile(){
  root.append(element('h3','LAST SEVEN DAYS'));const table=element('table','','activity-table');const head=element('tr');['Date','Exchanges','Active minutes','Voice turns'].forEach(x=>head.append(element('th',x)));const thead=element('thead');thead.append(head);table.append(thead);const body=element('tbody');for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);const day=key(d),stats=metrics[day]||{},row=element('tr');[day,l.turns[day]||0,Math.floor((stats.seconds||0)/60),stats.voice||0].forEach(x=>row.append(element('td',String(x))));body.append(row)}table.append(body);root.append(table);
  root.append(element('h3','LEVEL & ROADMAP'));
  if(l.assessment){
+ if(l.reportGoal&&l.reportGoal!==profile.goal)root.append(element('p','Your goal has changed since this report. The next review will use your new goal.'));
  root.append(element('p','Report goal: '+(l.reportGoal||l.draft.goal)),element('p','Last updated: '+(l.reportDate?new Date(l.reportDate).toLocaleString():'Initial assessment')));
  for(const [title,items] of [['Strengths',l.assessment.strengths],['Focus areas',l.assessment.focusAreas]]){root.append(element('b',title));const list=element('ul');items.forEach(x=>list.append(element('li',x)));root.append(list)}
  l.assessment.roadmap.forEach((step,i)=>root.append(element('p',`${i+1}. ${step.title}: ${step.objective}`)));

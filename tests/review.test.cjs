@@ -1,0 +1,4 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const r=require('../src/main/resources/static/review-core.js');
+test('again schedules ten minutes, remembered increases interval',()=>{const now=1700000000000;const again=r.schedule({},'again',now);assert.equal(Date.parse(again.dueAt)-now,600000);assert(!r.due(again,now));assert(r.due(again,now+600000));const next=r.schedule(again,'remembered',now);assert.equal(Date.parse(next.dueAt)-now,3*86400000)});
+test('dismissed corrections never due',()=>assert.equal(r.due({dismissed:true}),false));
+test('recap uses real assistant exchanges',()=>{const s=r.summary({topic:'Travel',messages:[{role:'user',content:'Hello'},{role:'assistant',correction:null,followUpQuestion:'Where next?'}]});assert.equal(s.exchanges,1);assert.deepEqual(s.corrections,[]);assert.equal(s.nextStep,'Where next?')});

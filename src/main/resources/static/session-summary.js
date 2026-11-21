@@ -1,0 +1,7 @@
+(() => {
+const root=$('session-summary');
+function element(tag,text){const node=document.createElement(tag);node.textContent=text;return node}
+function renderSummary(){const chat=current();root.replaceChildren();root.hidden=!chat?.summary;if(!chat?.summary)return;root.className='learning-panel';const s=chat.summary;root.append(element('h3','YOUR SESSION RECAP'),element('p',`${s.topic} · ${s.exchanges} exchanges · ${new Date(s.date).toLocaleDateString()}`));if(s.corrections.length){root.append(element('b','Suggested patterns to revisit'));s.corrections.forEach(text=>root.append(element('p',text)))}else root.append(element('p','No corrections were recorded. This is not a proficiency assessment.'));root.append(element('p','Next conversation idea: '+s.nextStep));const review=element('button','Open corrections journal');review.onclick=()=>{$('profile-view').click();$('mistakes-journal').scrollIntoView({behavior:'smooth'})};root.append(review)}
+$('finish-session').onclick=()=>{if(busy||window.voiceDialogueActive?.()||recorder?.state==='recording'){$('notice').textContent='Finish the current voice turn before ending the session.';return}const chat=current();if(!chat.messages.some(m=>m.role==='assistant')){$('notice').textContent='Complete at least one exchange first.';return}chat.summary=MiraReview.summary(chat);chat.completedAt=new Date().toISOString();save();renderSummary();root.scrollIntoView({behavior:'smooth'});window.dispatchEvent(new Event('mira-session-finished'))};
+window.addEventListener('mira-chat-render',renderSummary);renderSummary();
+})();

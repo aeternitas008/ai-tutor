@@ -18,7 +18,13 @@ public class ChatService {
     }
 
     public ChatMessageResponse processMessage(com.aityutor.dto.ChatMessageRequest request) {
-        return ollamaService.sendMessage(request);
+        try {
+            return ollamaService.sendMessage(request);
+        } catch (OllamaService.OllamaTimeoutException e) {
+            throw e;
+        } catch (OllamaException e) {
+            throw new MalformedModelResponseException("Failed to get a valid coaching response", e);
+        }
     }
 
     /**

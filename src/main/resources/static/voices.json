@@ -1,0 +1,8 @@
+[
+ {"id":"en_US-lessac-medium","name":"Lessac","gender":"Female","accent":"American"},
+ {"id":"en_US-amy-medium","name":"Amy","gender":"Female","accent":"American"},
+ {"id":"en_GB-alba-medium","name":"Alba","gender":"Female","accent":"British"},
+ {"id":"en_GB-alan-medium","name":"Alan","gender":"Male","accent":"British"},
+ {"id":"en_US-joe-medium","name":"Joe","gender":"Male","accent":"American"},
+ {"id":"en_US-ryan-medium","name":"Ryan","gender":"Male","accent":"American"}
+]

@@ -225,4 +225,28 @@ After three conversations each contain at least three new successful exchanges s
 
 ## Start page
 
-Mira opens on a home screen with entry points for text practice, the voice room, your profile, and the level assessment. It shows your saved XP, practice days, daily exchanges, and estimated writing level when available. Use **Home** or the Mira logo to return; returning home ends active voice dialogue.
+Mira opens on a home screen with entry points for text practice, the voice room, your profile, and the level assessment. It shows your saved XP, practice days, daily exchanges, and estimated writing level when available. Use the top navigation to open **Home**, **Text practice**, **Voice room**, or **My profile** from any page. Use **Home** or the Mira logo to return; returning home ends active voice dialogue.
+
+## Voice selection
+
+Open **My profile → Voice & speaking speed**, then use **Mira’s voice** to choose Lessac, Amy, or Alba (female voices), or Alan, Joe, or Ryan (male voices). Accent labels identify American/British English. **Preview voice** plays a sample; your selection is saved in `mira.voice` and applies to both read-aloud replies and voice dialogue. Choose **Speaking speed** from 0.75× to 1.5×; this saves in `mira.speechRate` and applies to previews, read-aloud replies, and voice dialogue. Run `voice/download.py` to download all six voice models and their individual model cards. Only one Piper voice is kept loaded at a time; switching may cause a brief loading delay. Models stay excluded from Git.
+
+## Reliability and learning improvements
+
+The profile now includes a full versioned JSON backup/restore tool, covering conversations, drafts, learning reports, profile, activity, voice selection, and the corrections journal. Restore replaces local data after validation and confirmation; download your current backup first. Backups contain private learner text. Automated format tests run with `node --test tests/backup.test.cjs`.
+
+The corrections journal captures new suggested corrections and lets you ask Mira for a related exercise or mark an unhelpful correction. These are AI suggestions, not verified mastery scores. Scheduled spaced repetition and automatic exercise grading are not implemented yet.
+
+Chat drafts survive reloads and failed requests. Normal read-aloud runs separately from the chat request; Stop audio cancels playback/synthesis on the client. The home page offers a shortcut to continue the current/last restored conversation. Voice proxy errors distinguish invalid recordings, missing models, and service failures.
+
+## Session recaps and scheduled review
+
+Use **Finish session** after an exchange to save a recap of the conversation: completed replies, recent suggested corrections, and the last follow-up as a possible next topic. The recap is based on recorded messages, not a generated proficiency score. It stays with the conversation and is included in full backups. Repeating Finish updates the same recap without awarding extra XP.
+
+In the profile corrections journal, **Review from memory** lets you rewrite your original sentence before revealing the suggestion. Choose **Try again in 10 minutes** or **I remembered it** to schedule the next review. Remembered ratings advance through 3, 7, 14, and 30 days; these are self-reported review intervals, not automatic mastery grades. Dismissed suggestions are excluded. Up to 30 entries are displayed with due items first. No background notifications are sent.
+
+## Natural conversation
+
+Mira keeps spoken replies brief, follows details from the recent conversation, and offers observations or perspectives alongside one relevant question. Roleplays stay in character and can include small twists. Continuity uses up to the last 20 messages in the current chat; there is no cross-chat memory.
+
+Grammar suggestions appear after the conversational reply in **A little English tip**. Expand it to see your original sentence, the suggested correction, and a short explanation. The explanation is also saved with new corrections in the journal. Read-aloud and hands-free dialogue speak only the conversational response and follow-up question. Existing chats remain readable. Conversation style is model-generated, so phrasing and correction quality can vary.

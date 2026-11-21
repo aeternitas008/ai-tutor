@@ -23,7 +23,7 @@ window.voicePlaybackGeneration=()=>generation;
 function state(text){status.textContent=text}
 function cleanup(){cancelAnimationFrame(frame);clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());stream=null;if(context){context.close().catch(()=>{});context=null}}
 function stop(message='Voice dialogue stopped.'){
- enabled=false;generation++;controller?.abort();if(capture?.state==='recording')capture.stop();cleanup();cancelPlayback?.();toggle.textContent='◉ Start voice dialogue';state(message);unlock();
+ enabled=false;generation++;controller?.abort();if(capture?.state==='recording')capture.stop();cleanup();stopAudio();toggle.textContent='◉ Start voice dialogue';state(message);unlock();window.dispatchEvent(new Event('mira-voice-stopped'));
 }
 function unlock(){syncControls()}
 async function listen(){

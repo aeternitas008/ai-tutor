@@ -4,6 +4,7 @@ public class ChatMessageResponse {
 
     private String correction;
     private String feedback;
+    private String coaching;
     private String followUpQuestion;
 
     public ChatMessageResponse() {
@@ -29,6 +30,14 @@ public class ChatMessageResponse {
 
     public void setFeedback(String feedback) {
         this.feedback = feedback;
+    }
+
+    public String getCoaching() {
+        return coaching;
+    }
+
+    public void setCoaching(String coaching) {
+        this.coaching = coaching;
     }
 
     public String getFollowUpQuestion() {

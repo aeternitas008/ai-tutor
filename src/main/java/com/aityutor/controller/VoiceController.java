@@ -35,6 +35,15 @@ public class VoiceController {
             ResponseEntity<byte[]> result = client.exchange(base + path, method, new HttpEntity<>(body, headers), byte[].class);
             return ResponseEntity.ok().contentType(result.getHeaders().getContentType() == null ? type : result.getHeaders().getContentType())
                     .cacheControl(CacheControl.noStore()).body(result.getBody());
+        } catch (org.springframework.web.client.HttpStatusCodeException e) {
+            String message = switch(e.getStatusCode().value()) {
+                case 400 -> "Invalid voice request. Check your text or selected voice.";
+                case 422 -> "Could not decode the recording. Please record again.";
+                case 503 -> "Selected voice is not installed. Run the voice downloader.";
+                default -> "Speech processing failed. Please try again.";
+            };
+            return ResponseEntity.status(e.getStatusCode()).contentType(MediaType.APPLICATION_JSON)
+                    .body(("{\"error\":\""+message+"\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (Exception e) {
             return ResponseEntity.status(503).contentType(MediaType.APPLICATION_JSON)
                     .body("{\"error\":\"Local voice service is unavailable. Start the voice server and try again.\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
