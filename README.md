@@ -247,6 +247,6 @@ In the profile corrections journal, **Review from memory** lets you rewrite your
 
 ## Natural conversation
 
-Mira keeps spoken replies brief, follows details from the recent conversation, and offers observations or perspectives alongside one relevant question. Roleplays stay in character and can include small twists. Continuity uses up to the last 20 messages in the current chat; there is no cross-chat memory.
+Choose from 15 topics before the first turn of a new text or voice conversation. Mira uses the topic to start the conversation and follows details from up to the last 20 messages in the current chat. Replies aim to contribute one relevant example, practical tip, or insight. On about 8% of turns the model is invited to add a short joke if it fits.
 
-Grammar suggestions appear after the conversational reply in **A little English tip**. Expand it to see your original sentence, the suggested correction, and a short explanation. The explanation is also saved with new corrections in the journal. Read-aloud and hands-free dialogue speak only the conversational response and follow-up question. Existing chats remain readable. Conversation style is model-generated, so phrasing and correction quality can vary.
+When Mira suggests a correction, it highlights the changed wording and shows a brief explanation and a revised sentence before continuing the conversation. Read-aloud and hands-free dialogue also give the correction first when the combined reply fits the speech service's length limit. New suggestions still go into the corrections journal.

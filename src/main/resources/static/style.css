@@ -28,8 +28,8 @@ body:not(.profile-view) #general-settings{display:none}#general-settings h3,#gen
 #voice-choice-status{display:block;margin-top:12px;min-height:1.5em}
 @media(max-width:560px){.top-bar{padding-bottom:16px;margin-bottom:20px}.top-bar .mode-tabs{gap:6px}.top-bar .mode-tabs button{flex:1 1 calc(50% - 6px);padding:10px 8px}#general-settings{padding:18px}.voice-settings-fields{align-items:stretch}.voice-settings-fields label{width:100%}}
 
-.language-tip{margin-top:16px;border-top:1px solid #e7ebe2;padding-top:12px;white-space:normal}
-.language-tip summary{cursor:pointer;font-size:12px;color:#617855;width:fit-content}
-.language-tip summary:focus-visible{outline:3px solid #a5c391;outline-offset:3px}
-.language-tip .correction{white-space:pre-wrap;margin-bottom:0}
-.language-tip .correction p{margin:10px 0 0;font-size:12px}
+#topic-picker{margin-top:18px;color:#526849;font-size:13px}
+.home-view #topic-picker,.profile-view #topic-picker{display:none}
+#topic-picker select{max-width:100%}
+.correction .original-phrase{background:#f7e1d8;color:#6c382b}
+.correction .coaching-note{margin-bottom:7px}
